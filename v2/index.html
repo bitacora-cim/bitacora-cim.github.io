@@ -786,9 +786,13 @@ function recADatos(r){
   else { const m = h.match(/^(\d{1,2}:\d{2})\s*a\s*(\d{1,2}:\d{2})$/); d.horario = "otro"; if(m){ d.inicio = m[1].padStart(5,"0"); d.fin = m[2].padStart(5,"0"); } }
   return d;
 }
-function editarRegistro(id){
+async function editarRegistro(id){
   const r = records.find(x => x.id === id); if(!r) return;
-  MODO = "editar"; EDIT = {id:r.id, creado:r.creado, pend:!!r._pend};
+  const clave = prompt("Para editar un registro escriba la clave del administrador:");
+  if(!clave) return;
+  try{ await api({accion:"verificar", clave}); }
+  catch(err){ toast(err.code === "clave" ? "La clave no es correcta." : "Necesita señal para editar. Intente de nuevo."); return; }
+  MODO = "editar"; EDIT = {id:r.id, creado:r.creado, pend:!!r._pend, clave};
   R = recADatos(r);
   irPaso(ULTIMO());
 }
@@ -808,8 +812,8 @@ async function guardarCambio(){
   if(EDIT.pend || pending.some(x => x.id === rec.id)){
     pending = pending.map(x => x.id === rec.id ? rec : x); store.set("pendientes", pending);
   } else {
-    try{ await api({accion:"editar", registro:rec}); server = server.map(x => x.id === rec.id ? {...x, ...rec} : x); store.set("registros", server); }
-    catch(err){ ok = false; toast(err.code === "noexiste" ? "Ese registro ya no existe en la hoja." : "No hay señal. El cambio no se guardó; intente de nuevo."); }
+    try{ await api({accion:"editar", registro:rec, clave:EDIT.clave}); server = server.map(x => x.id === rec.id ? {...x, ...rec} : x); store.set("registros", server); }
+    catch(err){ ok = false; toast(err.code === "clave" ? "La clave no es correcta." : err.code === "noexiste" ? "Ese registro ya no existe en la hoja." : "No hay señal. El cambio no se guardó; intente de nuevo."); }
   }
   btn.disabled = false; guardandoCambio = false;
   if(!ok){ irPaso(paso, false); return; }
