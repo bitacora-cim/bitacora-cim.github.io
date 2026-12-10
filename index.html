@@ -291,14 +291,14 @@
 const CONFIG = { endpoint: "https://script.google.com/macros/s/AKfycbwiW0LS0qNBMlH4uYyTkRejbp-N9U7H0ZKh_pKCdYiUVwY1dkkBrQM_BFT8UaPSTEY/exec" };
 
 const HORARIOS = ["06:30 a 16:00","06:30 a 15:00","06:30 a 17:00","06:30 a 18:00","06:00 a 18:00","18:00 a 06:00"];
-const EQUIPOS = ["Horno 4","Horno 3","Molino cemento 7 (MC7)","Molino cemento 4 (MC4)","Molino de crudo","Cantera","Muelle","Empaque / Empacadora 5","Silo de clinker","Extracción","Zona Franca Argos Cartagena","Taller mecánica línea húmeda","Área de contratista"];
+const EQUIPOS = ["ALTERNATIVOS","AUTOGENERACION","CANTERA","CARBON","CEMENTO","CEMENTO 3","CEMENTO 4","CEMENTO 6","CEMENTO 7","CRUDO","EMPACADORA 3","EMPACADORA 5","EMPAQUE","EXTRACCION","HORNO 4","LINEA HUMEDA","LINEA SECA","MUELLE","NAVE DE CALIZA","TALLER LINEA HUMEDA","TORRE PRECALENTADORA","VOLTEADOR DE CAMIONES"];
 const ROLES = [
   {key:"sup", name:"Supervisor", plural:"Supervisor", single:true,
    list:["Elkin Jiménez","Antonio Mancilla","Luis Rincón"]},
   {key:"mec", name:"Mecánico", plural:"Mecánicos",
    list:["ANDY PUELLO","BERNARDO ZABALA","CARLOS LOPEZ","EMERSON PEREZ","FABIAN CERVANTES","JANCY RICO","LUIS DEVOZ","LUIS MORELO","MARLON GALVIS"]},
   {key:"sol", name:"Soldador", plural:"Soldadores",
-   list:["ADONILSON MARIMON","ARTEMIO PAJARO","EDER SUAREZ","EDGAR GOMEZ","EDUARDO BLANCO","EDWIN CASTELLAR","GUSTAVO REA","JORGE PAJARO","JUAN CORREA","JUAN JIMENEZ","LUIS MEJIA","MANUEL ECHENIQUE","TOMAS GARCIA","VICTOR PAJARO"]},
+   list:["ADONILSON MARIMON","ARTEMIO PAJARO","EDER SUAREZ","EDGAR GOMEZ","EDUARDO BLANCO","EDWIN CASTELLAR","GUSTAVO REA","JORGE PAJARO","JUAN CORREA","JUAN JIMENEZ","LUIS MEJIA","MANUEL ECHENIQUE","TOMAS GARCIA"]},
   {key:"aux", name:"Auxiliar", plural:"Auxiliares",
    list:["DARNEL PEREZ","DEIDYS RODRIGUEZ","DEIVI MORALES","EMERSON GUTIERREZ","EPARQUIO PEREZ","HANNER BARRIO","JAIRO VILLADIEGO","JOSE MORENO","JORDAN PAUT","MANUEL MARQUEZ","SAMUEL PAUTT","YEINER RAMIREZ"]},
 ];
@@ -438,7 +438,7 @@ const PASOS = [
        <textarea id="f-act" placeholder="Ej. Cambio de eje del ventilador del MC7">${esc(R.actividad)}</textarea>`;
    },
    ok: () => !!R.actividad.trim() || "Cuente qué trabajo hicieron."},
-  rolPaso("sup", "¿Quién fue el supervisor?", "Toque un nombre."),
+  rolPaso("sup", "¿Quién fue el supervisor?", "Toque un nombre. Si no hubo supervisor, toque «Sin supervisor» o siga."),
   rolPaso("mec", "¿Qué mecánicos trabajaron?", "Toque todos los que estuvieron. Puede tocar varios."),
   rolPaso("sol", "¿Qué soldadores trabajaron?", "Toque todos los que estuvieron. Puede tocar varios."),
   rolPaso("aux", "¿Qué auxiliares trabajaron?", "Toque todos los que estuvieron. Puede tocar varios."),
@@ -467,7 +467,7 @@ const PASOS = [
        ${fila("Horario", horarioValor(), 1)}
        ${fila("Equipo", R.area, 2)}
        ${fila("Trabajo", R.actividad, 3)}
-       ${fila("Supervisor", per("sup"), 4)}
+       ${fila("Supervisor", R.sup.length ? per("sup") : "Sin supervisor", 4, !R.sup.length)}
        ${fila("Mecánicos", per("mec"), 5, !R.mec.length)}
        ${fila("Soldadores", per("sol"), 6, !R.sol.length)}
        ${fila("Auxiliares", per("aux"), 7, !R.aux.length)}
@@ -486,13 +486,13 @@ function rolPaso(key, titulo, ayuda){
       const todos = [...rol.list, ...extra];
       return `<div class="opciones">
         ${todos.map(n => opcion(rol.single ? "radio" : "check", key, n, bonito(n), "", R[key].some(x => normNombre(x) === normNombre(n)))).join("")}
-        ${rol.single ? "" : opcion("check", key, "__nadie", "Ninguno trabajó", "", !!R.nadie[key] && !R[key].length, "nadie")}
+        ${opcion(rol.single ? "radio" : "check", key, "__nadie", rol.single ? "Sin supervisor" : "Ninguno trabajó", "", !!R.nadie[key] && !R[key].length, "nadie")}
       </div>
       <label class="etq" for="f-otro-${key}">¿Falta alguien? Escriba el nombre:</label>
       <div class="agregar"><input type="text" id="f-otro-${key}" placeholder="Nombre y apellido" autocomplete="off"><button type="button" class="btn-agregar" data-agregar="${key}">Agregar</button></div>
       ${rol.single ? "" : `<div class="contador" id="cnt-${key}">${cuenta(key)}</div>`}`;
     },
-    ok: () => rol.single ? (!!R[key].length || "Toque el nombre del supervisor.") : ((R[key].length || R.nadie[key]) ? true : `Toque los ${rol.plural.toLowerCase()} que trabajaron, o toque «Ninguno trabajó».`)};
+    ok: () => rol.single ? true : ((R[key].length || R.nadie[key]) ? true : `Toque los ${rol.plural.toLowerCase()} que trabajaron, o toque «Ninguno trabajó».`)};
 }
 const cuenta = key => { const n = R[key].length; const rol = ROLES.find(r => r.key === key); return n ? `${n} ${n === 1 ? rol.name.toLowerCase() : rol.plural.toLowerCase()} marcado${n === 1 ? "" : "s"}` : "Nadie marcado todavía"; };
 function opcion(tipo, grupo, valor, texto, sub, activo, clase){
