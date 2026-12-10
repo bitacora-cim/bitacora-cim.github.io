@@ -377,11 +377,11 @@ input:focus,textarea:focus{outline:none;border-color:var(--azul-2);box-shadow:0 
 const CONFIG = { endpoint: "https://script.google.com/macros/s/AKfycbwiW0LS0qNBMlH4uYyTkRejbp-N9U7H0ZKh_pKCdYiUVwY1dkkBrQM_BFT8UaPSTEY/exec" };
 
 const HORARIOS = ["06:30 a 16:00","06:30 a 15:00","06:30 a 17:00","06:30 a 18:00","06:00 a 18:00","18:00 a 06:00"];
-const EQUIPOS = ["Horno 4","Horno 3","Molino cemento 7 (MC7)","Molino cemento 4 (MC4)","Molino de crudo","Cantera","Muelle","Empaque / Empacadora 5","Silo de clinker","Extracción","Zona Franca Argos Cartagena","Taller mecánica línea húmeda","Área de contratista"];
+const EQUIPOS = ["ALTERNATIVOS","AUTOGENERACION","CANTERA","CARBON","CEMENTO","CEMENTO 3","CEMENTO 4","CEMENTO 6","CEMENTO 7","CRUDO","EMPACADORA 3","EMPACADORA 5","EMPAQUE","EXTRACCION","HORNO 4","LINEA HUMEDA","LINEA SECA","MUELLE","NAVE DE CALIZA","TALLER LINEA HUMEDA","TORRE PRECALENTADORA","VOLTEADOR DE CAMIONES"];
 const ROLES = [
   {key:"sup", name:"Supervisor", plural:"Supervisor", single:true, list:["Elkin Jiménez","Antonio Mancilla","Luis Rincón"]},
   {key:"mec", name:"Mecánico", plural:"Mecánicos", list:["ANDY PUELLO","BERNARDO ZABALA","CARLOS LOPEZ","EMERSON PEREZ","FABIAN CERVANTES","JANCY RICO","LUIS DEVOZ","LUIS MORELO","MARLON GALVIS"]},
-  {key:"sol", name:"Soldador", plural:"Soldadores", list:["ADONILSON MARIMON","ARTEMIO PAJARO","EDER SUAREZ","EDGAR GOMEZ","EDUARDO BLANCO","EDWIN CASTELLAR","GUSTAVO REA","JORGE PAJARO","JUAN CORREA","JUAN JIMENEZ","LUIS MEJIA","MANUEL ECHENIQUE","TOMAS GARCIA","VICTOR PAJARO"]},
+  {key:"sol", name:"Soldador", plural:"Soldadores", list:["ADONILSON MARIMON","ARTEMIO PAJARO","EDER SUAREZ","EDGAR GOMEZ","EDUARDO BLANCO","EDWIN CASTELLAR","GUSTAVO REA","JORGE PAJARO","JUAN CORREA","JUAN JIMENEZ","LUIS MEJIA","MANUEL ECHENIQUE","TOMAS GARCIA"]},
   {key:"aux", name:"Auxiliar", plural:"Auxiliares", list:["DARNEL PEREZ","DEIDYS RODRIGUEZ","DEIVI MORALES","EMERSON GUTIERREZ","EPARQUIO PEREZ","HANNER BARRIO","JAIRO VILLADIEGO","JOSE MORENO","JORDAN PAUT","MANUEL MARQUEZ","SAMUEL PAUTT","YEINER RAMIREZ"]},
 ];
 const STORE = "cim-bitacora-v1";
@@ -534,7 +534,7 @@ const PASOS = [
   {id:"actividad", titulo:"¿Qué trabajo hicieron?", ayuda:"Toque el micrófono y dígalo con su voz. También puede escribir.", ico:"hoja",
    pinta(){ return micro("f-act") + `<label class="etq" for="f-act">Trabajo realizado</label><textarea id="f-act" placeholder="Ej. Cambio de eje del ventilador del MC7">${esc(R.actividad)}</textarea>`; },
    ok: () => !!R.actividad.trim() || "Cuente qué trabajo hicieron."},
-  rolPaso("sup","¿Quién fue el supervisor?","Toque un nombre."),
+  rolPaso("sup","¿Quién fue el supervisor?","Toque un nombre. Si no hubo, toque «Sin supervisor» o siga."),
   rolPaso("mec","¿Qué mecánicos trabajaron?","Toque todos los que estuvieron."),
   rolPaso("sol","¿Qué soldadores trabajaron?","Toque todos los que estuvieron."),
   rolPaso("aux","¿Qué auxiliares trabajaron?","Toque todos los que estuvieron."),
@@ -559,7 +559,7 @@ const PASOS = [
        ${fila("reloj","Horario",horarioValor(),1,false,1)}
        ${fila("eq","Equipo",R.area,2,false,2)}
        ${fila("hoja","Trabajo",R.actividad,3,false,3)}
-       ${fila("per","Supervisor",per("sup"),4,false,4)}
+       ${fila("per","Supervisor",R.sup.length ? per("sup") : "Sin supervisor",4,!R.sup.length,4)}
        ${fila("grupo","Mecánicos",per("mec"),5,!R.mec.length,5)}
        ${fila("grupo","Soldadores",per("sol"),6,!R.sol.length,6)}
        ${fila("grupo","Auxiliares",per("aux"),7,!R.aux.length,7)}
@@ -583,13 +583,13 @@ function rolPaso(key, titulo, ayuda){
       const todos = [...rol.list, ...extra];
       return `<div class="opciones">
         ${todos.map((n,i) => opcion(rol.single ? "radio" : "check", key, n, bonito(n), "", R[key].some(x => normNombre(x) === normNombre(n)), {color:colorDe(n), av:`<span class="av">${esc(iniciales(n))}</span>`, retraso:Math.min(i,10)*35})).join("")}
-        ${rol.single ? "" : opcion("check", key, "__nadie", "Ninguno trabajó", "", !!R.nadie[key] && !R[key].length, {clase:"nadie", av:`<span class="av" style="background:#B8C0DA">${ICO.nadie}</span>`})}
+        ${opcion(rol.single ? "radio" : "check", key, "__nadie", rol.single ? "Sin supervisor" : "Ninguno trabajó", "", !!R.nadie[key] && !R[key].length, {clase:"nadie", av:`<span class="av" style="background:#B8C0DA">${ICO.nadie}</span>`})}
       </div>
       <label class="etq" for="f-otro-${key}">¿Falta alguien? Escriba el nombre</label>
       <div class="agregar"><input type="text" id="f-otro-${key}" placeholder="Nombre y apellido" autocomplete="off"><button type="button" class="btn-mas tap" data-agregar="${key}" aria-label="Agregar">${ICO.mas}</button></div>
       ${rol.single ? "" : `<div class="conteo" id="cnt-${key}">${cuenta(key)}</div>`}`;
     },
-    ok: () => rol.single ? (!!R[key].length || "Toque el nombre del supervisor.") : ((R[key].length || R.nadie[key]) ? true : `Toque los ${rol.plural.toLowerCase()} que trabajaron, o toque «Ninguno trabajó».`)};
+    ok: () => rol.single ? true : ((R[key].length || R.nadie[key]) ? true : `Toque los ${rol.plural.toLowerCase()} que trabajaron, o toque «Ninguno trabajó».`)};
 }
 const cuenta = key => { const n = R[key].length; const rol = ROLES.find(r => r.key === key); return `<b>${n}</b><span>${n === 1 ? rol.name.toLowerCase() + " marcado" : rol.plural.toLowerCase() + " marcados"}</span>`; };
 
